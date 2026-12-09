@@ -1,4 +1,4 @@
-//! z-css — CSS parser (Zig 0.17). Fase 1 Syntax 3 + Fase 2A Selectors.
+//! z-css — Pure Zig CSS Snapshot 2026 engine (Zig 0.17).
 const std = @import("std");
 
 pub const tokenizer = @import("tokenizer.zig");

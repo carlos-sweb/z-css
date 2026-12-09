@@ -1,32 +1,34 @@
-# AGENTS.md — Especificación y Reglas de `z-css`
+# AGENTS.md — `z-css` Specification and Engineering Rules
 
-## 1. Identidad y Entorno
-- **Proyecto:** `z-css` — Motor CSS3 completo escrito en Zig puro.
-- **Compilador:** **Zig 0.17.0** (estricto). Prohibido usar APIs deprecadas de versiones anteriores.
-- **Entregables de compilación (`build.zig`):**
-  1. Módulo Zig nativo (`z_css`).
-  2. Librería estática C ABI (`libzcss.a`).
-  3. Librería dinámica C ABI (`libzcss.so`).
-  4. Header C público (`include/z_css.h`), sincronizado con los exports.
+> **Language Rule:** All code, identifiers, comments, docstrings, test names, documentation, and commit messages MUST be written in English.
 
-## 2. Alcance por Fases (Full CSS3)
-1. **Fase 1 — Syntax (CSS Syntax Module Level 3):** Input preprocessing, Tokenizer (§4) y Parser de Component Values / Rules (§5), con manejo de errores conforme al spec (nunca abortar ante CSS malformado).
-2. **Fase 2 — Selectors (Selectors Level 3/4):** Parser de selectores, cálculo de especificidad `(a, b, c)` y motor de matching desacoplado del DOM (vía interfaz/callbacks).
-3. **Fase 3 — Values, Units & CSSOM:** Tipado fuerte de propiedades CSS3 (colores, longitudes, porcentajes, `calc()`, shorthands, funciones, `@keyframes`, `@font-face`), AST/CSSOM y serializador.
-4. **Fase 4 — Cascade & Computed Styles:** Cascada (origen, especificidad, orden), herencia, `!important`, Custom Properties (`var()`), `@media` queries y resolución de estilos computados.
-5. **Fase 5 — C ABI Completa:** Exposición estable en `src/c_api.zig` y `include/z_css.h` para parsear, consultar CSSOM, hacer matching y obtener estilos computados.
+## 1. Identity & Environment
+- **Project:** `z-css` — Pure Zig CSS engine aligned with CSS Snapshot 2026.
+- **Compiler:** **Zig 0.17.0** (strict). Deprecated APIs from older Zig versions are forbidden.
+- **Build artifacts (`build.zig`):**
+  1. Native Zig module (`z_css`).
+  2. Static C ABI library (`libzcss.a`).
+  3. Shared C ABI library (`libzcss.so`).
+  4. Public C header (`include/z_css.h`), kept in sync with all C exports, plus `zcss.pc` pkg-config metadata.
 
-*(Nota: El motor de Layout —Box Model, Flexbox, Grid— queda fuera de `z-css` salvo extensión explícita en una fase posterior).*
+## 2. Phased Scope (CSS Snapshot 2026)
+1. **Phase 1 — Syntax (CSS Syntax Module Level 3):** Input preprocessing, Tokenizer (§4), and Component Value / Rule Parser (§5) with spec-compliant error recovery (never abort on malformed CSS).
+2. **Phase 2 — Selectors (Selectors Level 3/4):** Selector parser, specificity calculation `(a, b, c)`, and DOM-agnostic matching engine (via callback vtable).
+3. **Phase 3 — Values, Units & CSSOM:** Strongly typed CSS properties (colors, lengths, percentages, `calc()` / Values 4 math, Color 4/5, shorthands, functions, `@keyframes`, `@font-face`, `@property`, `@container`, `@scope`, `@starting-style`), AST/CSSOM, and serializer.
+4. **Phase 4 — Cascade & Computed Styles:** Cascade (origin, `!important`, `@layer`, inline, specificity, `@scope` proximity, source order), inheritance, Custom Properties (`var()` / `@property`), `@media`/`@supports`/`@container`/`@starting-style` evaluation, and computed style resolution.
+5. **Phase 5 — Stable C ABI:** Frozen C ABI 1.0 in `src/c_api.zig` and `include/z_css.h` for parsing, querying CSSOM, selector matching, and computing styles.
 
-## 3. Reglas de Arquitectura y Memoria
-- **Memoria interna:** `std.mem.Allocator` explícito en toda API Zig. Uso de `ArenaAllocator` por `Stylesheet` y slices *zero-copy* sobre el buffer fuente siempre que sea posible.
+*(Note: Layout algorithms — Box Model, Flexbox, Grid — remain outside `z-css` unless explicitly extended in a future phase.)*
+
+## 3. Architecture & Memory Rules
+- **Internal memory:** Explicit `std.mem.Allocator` across all Zig APIs. Use an `ArenaAllocator` per `Stylesheet` and zero-copy slices into the source buffer whenever possible.
 - **C ABI (`src/c_api.zig`):**
-  - Usar handles opacos (`*zcss_stylesheet`, `*zcss_style`) y funciones `export fn` con `callconv(.c)`.
-  - Toda función que aloque memoria debe tener su par `zcss_*_destroy`.
-  - Nunca cruzar slices de Zig ni `error unions` por la frontera C; usar `ptr + len` y códigos de estado `enum(c_int)`.
-- **Seguridad:** Prohibido `unreachable` o `catch unreachable` en rutas que procesen entrada CSS externa.
+  - Use opaque handles (`*zcss_stylesheet`, `*zcss_computed`, etc.) and `export fn` with `callconv(.c)`.
+  - Every allocating function must have a matching `zcss_*_destroy` (safe no-op on `NULL`).
+  - Never pass Zig slices or error unions across the C boundary; use `ptr + len` and `enum(c_int)` status codes.
+- **Safety:** `unreachable` and `catch unreachable` are forbidden on any path that processes untrusted external CSS input. Respect depth/walk caps in `src/limits.zig`.
 
-## 4. Criterio de Aceptación Obligatorio
-- Ninguna tarea está terminada sin tests unitarios (casos válidos, edge cases y CSS malformado).
-- `zig build test` debe pasar con **0 errores y 0 memory leaks** (usando `std.testing.allocator`).
-- Los exports C deben compilar sin warnings con `zig build`.
+## 4. Mandatory Acceptance Criteria
+- No task is complete without unit tests covering valid inputs, edge cases, and malformed CSS.
+- `zig build test` must pass with **0 errors and 0 memory leaks** (using `std.testing.allocator`).
+- C exports and checks must compile cleanly with `-Wall -Wextra -Werror` under `zig build` and `zig build test`.

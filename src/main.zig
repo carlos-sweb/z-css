@@ -1,4 +1,4 @@
-//! CLI de testing para z-css: tokeniza y parsea un stylesheet.
+//! Testing CLI for z-css: tokenizes, parses, and inspects a CSS stylesheet.
 const std = @import("std");
 const Io = std.Io;
 const z_css = @import("z_css");

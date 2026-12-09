@@ -1,4 +1,4 @@
-//! Selectors Level 3/4 parser and specificity. Matching (Fase 2B) is out of scope.
+//! Selectors Level 3/4 parser and specificity calculation (matching lives in matcher.zig).
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const tok = @import("tokenizer.zig");

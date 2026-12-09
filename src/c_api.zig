@@ -1,4 +1,4 @@
-//! C ABI for z-css. Handles opacos, ptr+len, códigos enum(c_int).
+//! C ABI for z-css. Opaque handles, ptr+len slices, and enum(c_int) status codes.
 const std = @import("std");
 const z_css = @import("z_css");
 

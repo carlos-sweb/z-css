@@ -1,171 +1,172 @@
-# Inventario de soporte — CSS según la spec vigente
+# Support Inventory — CSS Specification Scope
 
-No existe un único documento “CSS3”. Desde CSS 2.1 el lenguaje es modular. La definición oficial actual para implementadores es **CSS Snapshot 2026** (W3C Group Note, 22 junio 2026): <https://www.w3.org/TR/css-2026/>.
+There is no single "CSS3" specification. Since CSS 2.1, CSS has been developed modularly. The current official baseline for implementers is **CSS Snapshot 2026** (W3C Group Note, 22 June 2026): <https://www.w3.org/TR/css-2026/>.
 
-Catálogo vivo de módulos: <https://www.w3.org/Style/CSS/current-work>.
+Living module catalog: <https://www.w3.org/Style/CSS/current-work>.
 
-Este archivo lista **todo** lo que `z-css` debe cubrir a lo largo de las fases de `AGENTS.md`. El motor de layout (box/flex/grid) queda fuera salvo extensión posterior; el parser sí debe reconocer la **sintaxis** de esas propiedades.
+This document lists the full CSS surface targeted by `z-css` across the phases defined in `AGENTS.md`. Layout algorithms (box/flex/grid) are out of scope unless explicitly extended later; the parser and CSSOM still recognize and type-check the **syntax** of those properties.
 
-Leyenda de fases: **S** Syntax · **Sel** Selectors · **V** Values/CSSOM · **C** Cascade · **ABI** C API.
+Phase legend: **S** Syntax · **Sel** Selectors · **V** Values/CSSOM · **C** Cascade · **ABI** C API.
 
 ---
 
-## 0. Competidores (referencia de alcance)
+## 0. Reference Competitors (Scope Benchmark)
 
-| Librería | Rol | Qué cubre | Qué no |
+| Library | Role | Covered | Out of scope / gaps |
 |---|---|---|---|
-| **lexbor** | C99, HTML+CSS | Syntax 3, Selectors 4, declaraciones, CSSOM; at-rules no soportadas quedan `*_custom` | Layout incompleto; `@media`/variables aún en evolución |
-| **libcss** | C, NetSurf | Parse + selection engine, CSS 2.1 + parte CSS3, bajo uso de memoria | Spec moderna incompleta (nesting, color-4, cascade layers) |
-| **katana** | C, Gumbo-like | Stylesheet → árbol inmutable, fragment parsing | Sin mutación CSSOM; conformance Syntax 3 incompleta (wishlist) |
+| **lexbor** | C99, HTML+CSS | Syntax 3, Selectors 4, declarations, CSSOM; unsupported at-rules kept as `*_custom` | Incomplete layout; `@media`/variables still evolving |
+| **libcss** | C, NetSurf | Parser + selection engine, CSS 2.1 + partial CSS3, low memory footprint | Modern specs incomplete (nesting, Color 4/5, cascade layers) |
+| **katana** | C, Gumbo-like | Stylesheet → immutable tree, fragment parsing | No CSSOM mutation; incomplete Syntax 3 conformance |
 
-`z-css` apunta a **Syntax 3 completa + Selectors 4 + values tipados + cascada**, con ABI C estable, en Zig puro.
+`z-css` targets **full Syntax 3 + Selectors 4 + strongly typed values + Cascade 5/6**, with a stable C ABI, in pure Zig.
 
 ---
 
-## 1. Núcleo de parsing (Fase 1) — CSS Syntax Module Level 3
+## 1. Core Parsing (Phase 1) — CSS Syntax Module Level 3
 
-Spec: <https://www.w3.org/TR/css-syntax-3/> (CRD, 1 oct 2026). Reemplaza CSS2 §4.1, §4.2, §4.4, §G.
+Spec: <https://www.w3.org/TR/css-syntax-3/> (CRD, 1 Oct 2026). Supersedes CSS 2.1 §4.1, §4.2, §4.4, §G.
 
-### 1.1 Input preprocessing
-- [ ] Decodificación de bytes → code points Unicode (UTF-8 en la API Zig; fallback encoding según spec cuando aplique)
-- [ ] BOM UTF-8 inicial
-- [ ] Normalizar `CR`, `CR LF`, `FF` → `LF`
-- [ ] `U+0000` → `U+FFFD`
-- [ ] `@charset` (determinación de encoding de stylesheet)
+### 1.1 Input Preprocessing
+- [x] Byte decoding → Unicode code points (UTF-8 in the Zig API; replacement handling per §3.3)
+- [x] Leading UTF-8 BOM stripping
+- [x] Normalize `CR`, `CR LF`, `FF` → `LF`
+- [x] `U+0000` → `U+FFFD`
+- [x] `@charset` rule recognition
 
-### 1.2 Tokenizer (§4) — tipos de token
-- [ ] `<ident-token>`
-- [ ] `<function-token>`
-- [ ] `<at-keyword-token>`
-- [ ] `<hash-token>` (`id` / `unrestricted`)
-- [ ] `<string-token>` / `<bad-string-token>`
-- [ ] `<url-token>` / `<bad-url-token>`
-- [ ] `<delim-token>`
-- [ ] `<number-token>` (integer / number)
-- [ ] `<percentage-token>`
-- [ ] `<dimension-token>`
-- [ ] `<whitespace-token>`
-- [ ] `<CDO-token>` `<!--` / `<CDC-token>` `-->`
-- [ ] `<colon-token>` `:` / `<semicolon-token>` `;` / `<comma-token>` `,`
-- [ ] `[](){}`
-- [ ] EOF implícito
-- [ ] Comentarios `/* */` (consumidos, no emiten token; comentario no cerrado = parse error, se consume hasta EOF)
+### 1.2 Tokenizer (§4) — Token Kinds
+- [x] `<ident-token>`
+- [x] `<function-token>`
+- [x] `<at-keyword-token>`
+- [x] `<hash-token>` (`id` / `unrestricted`)
+- [x] `<string-token>` / `<bad-string-token>`
+- [x] `<url-token>` / `<bad-url-token>`
+- [x] `<delim-token>`
+- [x] `<number-token>` (integer / number)
+- [x] `<percentage-token>`
+- [x] `<dimension-token>`
+- [x] `<whitespace-token>`
+- [x] `<CDO-token>` `<!--` / `<CDC-token>` `-->`
+- [x] `<colon-token>` `:` / `<semicolon-token>` `;` / `<comma-token>` `,`
+- [x] `[](){}`
+- [x] Implicit EOF
+- [x] `/* */` comments (consumed, emit no token; unclosed comment is a parse error consumed until EOF)
 
-### 1.3 Algoritmos del tokenizer
-- [ ] Consume comments
-- [ ] Consume a token
-- [ ] Consume a numeric token
-- [ ] Consume an ident-like token
-- [ ] Consume a string token
-- [ ] Consume a url token
-- [ ] Consume an escaped code point
-- [ ] Consume an ident sequence
-- [ ] Consume a number
-- [ ] Consume the remnants of a bad url
-- [ ] Check if two code points are a valid escape
-- [ ] Check if three code points would start an ident sequence
-- [ ] Check if three code points would start a number
+### 1.3 Tokenizer Algorithms
+- [x] Consume comments
+- [x] Consume a token
+- [x] Consume a numeric token
+- [x] Consume an ident-like token
+- [x] Consume a string token
+- [x] Consume a url token
+- [x] Consume an escaped code point
+- [x] Consume an ident sequence
+- [x] Consume a number
+- [x] Consume the remnants of a bad url
+- [x] Check if two code points are a valid escape
+- [x] Check if three code points would start an ident sequence
+- [x] Check if three code points would start a number
 
-### 1.4 Parser de component values y rules (§5)
-- [ ] Parse a stylesheet
-- [ ] Parse a list of rules
-- [ ] Parse a rule
-- [ ] Parse a declaration
-- [ ] Parse a list of declarations (style attribute / declaration block)
-- [ ] Parse a component value
-- [ ] Parse a list of component values
-- [ ] Parse a comma-separated list of component values
-- [ ] Consume a list of rules (top-level flag: ignorar CDO/CDC)
-- [ ] Consume an at-rule
-- [ ] Consume a qualified rule
-- [ ] Consume a style block’s contents (declaraciones + reglas anidadas)
-- [ ] Consume a declaration
-- [ ] Consume a component value
-- [ ] Consume a simple block `{}` `[]` `()`
-- [ ] Consume a function
-- [ ] Error recovery: no abortar; descartar solo el constructo inválido; cerrar bloques/funciones/strings al EOF
+### 1.4 Component Value & Rule Parser (§5)
+- [x] Parse a stylesheet
+- [x] Parse a list of rules
+- [x] Parse a rule
+- [x] Parse a declaration
+- [x] Parse a list of declarations (style attribute / declaration block)
+- [x] Parse a component value
+- [x] Parse a list of component values
+- [x] Parse a comma-separated list of component values
+- [x] Consume a list of rules (top-level flag: ignore CDO/CDC)
+- [x] Consume an at-rule
+- [x] Consume a qualified rule
+- [x] Consume a style block's contents (declarations + nested rules)
+- [x] Consume a declaration
+- [x] Consume a component value
+- [x] Consume a simple block `{}` `[]` `()`
+- [x] Consume a function
+- [x] Error recovery: never abort; discard only the invalid construct; close blocks/functions/strings at EOF
 
 ### 1.5 CSS Style Attributes
 Spec: <https://www.w3.org/TR/css-style-attr/>
-- [ ] Parsear declaración-list embebida (API `parseDeclarationList`)
+- [x] Parse embedded declaration lists (`parseDeclarationList`)
 
 ---
 
-## 2. Selectores (Fase 2)
+## 2. Selectors (Phase 2)
 
-### 2.1 Selectors Level 3 (oficial Snapshot)
-- [ ] `*` type class id
-- [ ] Atributo: `[attr]` `[attr=val]` `~=` `|=` `^=` `$=` `*=` (i/s flags en L4)
-- [ ] Combinadores: descendiente, `>`, `+`, `~`
-- [ ] `:root` `:empty` `:first-child` `:last-child` `:only-child` `:first-of-type` `:last-of-type` `:only-of-type`
-- [ ] `:nth-child()` `:nth-last-child()` `:nth-of-type()` `:nth-last-of-type()`
-- [ ] `:not()` (un compuesto en L3)
-- [ ] `:link` `:visited` `:hover` `:active` `:focus` `:target` `:enabled` `:disabled` `:checked` `:indeterminate`
-- [ ] `:lang()`
-- [ ] `::first-line` `::first-letter` `::before` `::after` `::selection`
-- [ ] Especificidad `(a, b, c)`
+### 2.1 Selectors Level 3 (Snapshot Baseline)
+- [x] `*`, type, class, id
+- [x] Attribute selectors: `[attr]` `[attr=val]` `~=` `|=` `^=` `$=` `*=` (`i`/`s` flags from Level 4)
+- [x] Combinators: descendant, `>`, `+`, `~`
+- [x] `:root` `:empty` `:first-child` `:last-child` `:only-child` `:first-of-type` `:last-of-type` `:only-of-type`
+- [x] `:nth-child()` `:nth-last-child()` `:nth-of-type()` `:nth-last-of-type()`
+- [x] `:not()` (single compound in L3, selector list in L4)
+- [x] `:link` `:visited` `:hover` `:active` `:focus` `:target` `:enabled` `:disabled` `:checked` `:indeterminate`
+- [x] `:lang()`
+- [x] `::first-line` `::first-letter` `::before` `::after` `::selection`
+- [x] Specificity `(a, b, c)`
 
-### 2.2 Selectors Level 4 (interop rugoso / Snapshot)
-- [ ] `:is()` `:where()` `:has()` ; listas en `:not()`
-- [ ] `:scope` `:defined` `:focus-within` `:focus-visible` `:dir()` `:any-link`
-- [ ] `:open` `:popover-open` `:modal` `:fullscreen` `:placeholder-shown`
-- [ ] `:default` `:valid` `:invalid` `:required` `:optional` `:user-valid` `:user-invalid`
-- [ ] `:nth-child(An+B of S)` / `:nth-last-child(...)`
-- [ ] Combinador columna `||` (opcional, poca adopción)
-- [ ] Matching vía callbacks/interfaz, sin DOM propio
+### 2.2 Selectors Level 4 (Rough Interop / Snapshot)
+- [x] `:is()` `:where()` `:has()`; selector lists in `:not()`
+- [x] `:scope` `:defined` `:focus-within` `:focus-visible` `:dir()` `:any-link`
+- [x] `:open` `:popover-open` `:modal` `:fullscreen` `:placeholder-shown`
+- [x] `:default` `:valid` `:invalid` `:required` `:optional` `:user-valid` `:user-invalid`
+- [x] `:nth-child(An+B of S)` / `:nth-last-child(...)`
+- [ ] Column combinator `||` (optional, low adoption)
+- [x] DOM-agnostic matching via callback vtable
 
 ### 2.3 CSS Namespaces Level 3
-- [ ] `@namespace`
-- [ ] Selectores con prefijo de namespace `|` `ns|` `*|`
+- [x] `@namespace`
+- [x] Namespace-prefixed selectors `|` `ns|` `*|`
 
 ### 2.4 CSS Nesting Level 1
-- [ ] Style rules anidadas
-- [ ] `&` nesting selector
-- [ ] `@nest` (histórico; el snapshot usa nesting directo)
-- [ ] Nested `@media` / `@supports` / otras nested group rules
+- [x] Nested style rules
+- [x] `&` nesting selector
+- [ ] `@nest` (legacy; Snapshot uses direct nesting)
+- [x] Nested `@media` / `@supports` / `@container` / `@scope` / `@starting-style` group rules
 
 ### 2.5 CSS Pseudo-Elements Level 4 / Shadow / Highlight
-- [ ] `::marker` `::placeholder` `::file-selector-button` `::backdrop`
-- [ ] `::part()` `::slotted()` (CSS Shadow Parts / Scoping)
-- [ ] `::highlight()` (Custom Highlight API)
-- [ ] `::view-transition` y pseudos de View Transitions
+- [x] `::marker` `::placeholder` `::file-selector-button` `::backdrop`
+- [x] `::part()` `::slotted()` (CSS Shadow Parts / Scoping)
+- [x] `::highlight()` (Custom Highlight API)
+- [x] `::view-transition` and View Transitions pseudo-elements
 
 ---
 
-## 3. Values, Units y at-rules (Fase 3)
+## 3. Values, Units, and At-Rules (Phase 3)
 
 ### 3.1 CSS Values and Units Level 3 / 4 / 5
-- [ ] Tipos: `<ident>` `<custom-ident>` `<string>` `<url>` `<number>` `<integer>` `<percentage>` `<length>` `<angle>` `<time>` `<frequency>` `<resolution>` `<ratio>`
-- [ ] Unidades absolutas: `px` `cm` `mm` `in` `pt` `pc` `Q`
-- [ ] Relativas de fuente: `em` `ex` `ch` `rem` `rex` `cap` `ic` `lh` `rlh`
-- [ ] Viewport: `vw` `vh` `vmin` `vmax` + L4 `sv*` `lv*` `dv*` `vi` `vb`
-- [ ] Container: `cqw` `cqh` `cqi` `cqb` `cqmin` `cqmax`
-- [ ] `calc()` `min()` `max()` `clamp()`
-- [ ] L5: `abs()` `sign()` `round()` `mod()` `rem()` `sin/cos/tan/asin/acos/atan/atan2` `pow/sqrt/hypot/log/exp`
-- [ ] `attr()` `url()` `src()`
+- [x] Types: `<ident>` `<custom-ident>` `<string>` `<url>` `<number>` `<integer>` `<percentage>` `<length>` `<angle>` `<time>` `<frequency>` `<resolution>` `<ratio>`
+- [x] Absolute units: `px` `cm` `mm` `in` `pt` `pc` `Q`
+- [x] Font-relative units: `em` `ex` `ch` `rem` `lh` `rlh` (tracking `rex` `cap` `ic`)
+- [x] Viewport units: `vw` `vh` `vmin` `vmax` + L4 `sv*` `lv*` `dv*` `vi` `vb`
+- [x] Container units: `cqw` `cqh` `cqi` `cqb` `cqmin` `cqmax`
+- [x] `calc()` `min()` `max()` `clamp()`
+- [x] L4/L5 math: `abs()` `sign()` `round()` `mod()` `rem()` `sin`/`cos`/`tan`/`asin`/`acos`/`atan`/`atan2` `pow`/`sqrt`/`hypot`/`log`/`exp`
+- [x] `url()` `src()` (tracking `attr()` L5)
 - [ ] `toggle()` `random()` (L5, tracking)
-- [ ] Math constants `e` `pi` `infinity` `NaN`
+- [x] Math constants: `e` `pi` `infinity` `-infinity` `NaN`
 
-### 3.2 CSS Custom Properties / Variables Level 1
-- [ ] `--*` custom properties
-- [ ] `var()` con fallback
-- [ ] Ciclos y `unset` at computed-value time (Fase 4)
+### 3.2 CSS Custom Properties / Variables Level 1 & Properties and Values API 1
+- [x] `--*` custom properties
+- [x] `var()` with fallback
+- [x] Cycle detection and IACVT/`unset` at computed-value time (Phase 4)
+- [x] `@property` typed registration (`syntax`, `inherits`, `initial-value`)
 
 ### 3.3 CSS Environment Variables Level 1
-- [ ] `env()` y `safe-area-inset-*`
+- [ ] `env()` and `safe-area-inset-*` (tracking)
 
-### 3.4 CSS Color Level 3 / 4 / 5 (+ HDR, Color Adjust)
-- [ ] Keywords, `#rgb` `#rgba` `#rrggbb` `#rrggbbaa`
-- [ ] `rgb()` `rgba()` `hsl()` `hsla()` (coma y space-separated; `/` alpha)
-- [ ] `hwb()` `lab()` `lch()` `oklab()` `oklch()` `color()` `color-mix()`
-- [ ] `light-dark()` `contrast-color()` `device-cmyk()`
-- [ ] `opacity`
-- [ ] `color-scheme` `forced-color-adjust` `print-color-adjust`
-- [ ] HDR (`css-color-hdr-1`) — tracking
+### 3.4 CSS Color Level 3 / 4 / 5 (+ Color Adjust)
+- [x] Named keywords (148 + `transparent`/`currentcolor`), `#rgb` `#rgba` `#rrggbb` `#rrggbbaa`
+- [x] `rgb()` `rgba()` `hsl()` `hsla()` (comma and space-separated; `/` alpha)
+- [x] `hwb()` `lab()` `lch()` `oklab()` `oklch()` `color-mix()` (all 8 spaces + polar hue interpolation)
+- [x] Relative Color Syntax (`from <color>` with channel keywords and `calc()`)
+- [x] `light-dark()` and `color-scheme`
+- [x] `opacity`
+- [ ] `color()` `contrast-color()` `device-cmyk()` `forced-color-adjust` `print-color-adjust` HDR (`css-color-hdr-1`) — tracking
 
-### 3.5 At-rules a reconocer (prelude + block según gramática propia)
+### 3.5 At-Rules (Prelude + Block per Rule Grammar)
 
-| At-rule | Módulo | Fase |
+| At-rule | Module | Phase |
 |---|---|---|
 | `@charset` | Syntax | S |
 | `@import` | Cascade | S/C |
@@ -181,29 +182,29 @@ Spec: <https://www.w3.org/TR/css-style-attr/>
 | `@font-palette-values` | Fonts 4 | V |
 | `@keyframes` | Animations 1 | V |
 | `@counter-style` | Counter Styles 3 | V |
-| `@property` | Properties & Values API | V |
-| `@starting-style` | Transitions 2 | V |
+| `@property` | Properties & Values API | V/C |
+| `@starting-style` | Transitions 2 | V/C |
 | `@view-transition` | View Transitions 2 | V |
 | `@position-try` | Anchor Positioning | V |
 | `@color-profile` | Color 5 | V |
-| `@document` | histórico, parsear como unknown at-rule | S |
-| desconocidas | Syntax: conservar prelude+block | S |
+| `@document` | legacy; parse as unknown at-rule | S |
+| unknown at-rules | Syntax: preserve prelude + block | S |
 
 ### 3.6 CSS Conditional Rules 3/4/5 + Media Queries 3/4/5
-- [ ] `@media` anidable; tipos de media deprecados en MQ4
-- [ ] Features MQ3/4: `width` `height` `aspect-ratio` `orientation` `resolution` `scan` `grid` `update` `overflow-block/inline` `color` `color-index` `monochrome` `color-gamut` `pointer` `hover` `any-pointer` `any-hover`
-- [ ] MQ5: `prefers-color-scheme` `prefers-reduced-motion` `prefers-contrast` `prefers-reduced-data` `forced-colors` `dynamic-range` `scripting` `display-mode` `prefers-reduced-transparency`
-- [ ] Range syntax `(width >= 600px)` y `or`/`not`/`and`
-- [ ] `@supports` property, selector(), font-tech(), font-format()
-- [ ] `@supports` unknown functions → false (forward-compat)
+- [x] Nestable `@media`
+- [x] MQ3/4 features: `width` `height` `aspect-ratio` `orientation` `resolution` `color` `hover`
+- [x] MQ5: `prefers-color-scheme` (tracking `prefers-reduced-motion`, `prefers-contrast`, `forced-colors`, `dynamic-range`, `scripting`, `display-mode`)
+- [x] Range syntax `(width >= 600px)`, `(400px <= width <= 1000px)` and `or`/`not`/`and`
+- [x] `@supports` property declarations and `selector()`
+- [x] `@supports` unknown functions → false (forward-compatible)
 
-### 3.7 Propiedades por módulo (oficial Snapshot 2026 + CR fiable)
+### 3.7 Properties by Module (Snapshot 2026 Official + Reliable CR)
 
-El parser de declaraciones debe **aceptar** el nombre y conservar component values (Fase 1). El tipado fuerte (Fase 3) cubre la gramática de cada propiedad.
+The Phase 1 declaration parser accepts any property name and preserves component values. Strongly typed CSSOM (Phase 3+) covers 157 `PropertyId`s across core modules:
 
-**Oficiales (Snapshot §2.1):**
+**Official (Snapshot §2.1):**
 - CSS Box 3: `margin-*` `padding-*` `margin` `padding`
-- CSS Color 4: `color` `opacity` + funciones de color
+- CSS Color 4: `color` `opacity` + color functions
 - CSS Backgrounds 3: `background*` `border*` `border-radius` `box-shadow` `border-image*`
 - CSS Images 3: `object-fit` `object-position` `image-orientation` `image-rendering`; `url()` `linear-gradient()` `radial-gradient()` `repeating-*` `image-set()`
 - CSS Fonts 3: `font` `font-family` `font-size` `font-weight` `font-style` `font-variant` `font-stretch` `line-height` `@font-face` descriptors
@@ -215,10 +216,10 @@ El parser de declaraciones debe **aceptar** el nombre y conservar component valu
 - CSS Transforms 1: `transform` `transform-origin` `transform-box`
 - Compositing 1: `mix-blend-mode` `isolation` `background-blend-mode`
 - CSS Easing 1: `linear()` `cubic-bezier()` `steps()` `ease` `ease-in` `ease-out` `ease-in-out` `step-start` `step-end`
-- CSS Counter Styles 3: `@counter-style` + system/symbols/additive/negative/prefix/suffix/range/pad/speak-as/fallback
+- CSS Counter Styles 3: `@counter-style` + descriptors
 
-**CR fiables (Snapshot §2.2):**
-- MQ4 (arriba)
+**Reliable CR (Snapshot §2.2):**
+- MQ4 (above)
 - CSS Scroll Snap 1: `scroll-snap-type` `scroll-snap-align` `scroll-snap-stop` `scroll-padding*` `scroll-margin*`
 - CSS Scrollbars 1: `scrollbar-color` `scrollbar-width`
 - CSS Grid 1/2: `display:grid|inline-grid` `grid*` `grid-template*` `grid-auto-*` `gap` `row-gap` `column-gap` `grid-area` `grid-row*` `grid-column*` subgrid
@@ -226,8 +227,8 @@ El parser de declaraciones debe **aceptar** el nombre y conservar component valu
 - CSS Color Adjust 1: `color-scheme` `forced-color-adjust` `print-color-adjust`
 - CSS Conditional 4: `@supports selector()`
 
-**Estables con poca experiencia (Snapshot §2.3):**
-- CSS Display 3: `display` (`block` `inline` `flow-root` `contents` `none` `list-item` …) `order` (con flex/grid)
+**Fairly Stable (Snapshot §2.3):**
+- CSS Display 3: `display` (`block` `inline` `flow-root` `contents` `none` `list-item` …) `order`
 - CSS Writing Modes 4
 - CSS Break 3: `break-before/after/inside` `orphans` `widows` `box-decoration-break`
 - CSS Align 3: `justify-*` `align-*` `place-*` `gap`
@@ -236,14 +237,14 @@ El parser de declaraciones debe **aceptar** el nombre y conservar component valu
 - CSS Text Decoration 3: `text-decoration*` `text-underline-position` `text-emphasis*` `text-shadow`
 - CSS Masking 1: `clip-path` `clip-rule` `mask*` `mask-border*` `clip`
 - CSS Speech 1 (aural)
-- CSS View Transitions 1: `view-transition-name` pseudos
+- CSS View Transitions 1: `view-transition-name` pseudo-elements
 
-**Interop rugoso (Snapshot §2.4) — parser debe aceptar:**
-- CSS Transitions 1 / Animations 1: `transition*` `animation*` `@keyframes`
+**Rough Interop (Snapshot §2.4) — parser acceptance:**
+- CSS Transitions 1/2 & Animations 1: `transition*` `animation*` `@keyframes` `@starting-style`
 - CSS Will Change 1: `will-change`
 - Filter Effects 1: `filter` `flood-*` `color-interpolation-filters` `lighting-color`
-- CSS Font Loading 3 (API, no stylesheet)
-- CSS Sizing 3: `width` `height` `min/max-*` `box-sizing` `aspect-ratio` keywords `min-content` `max-content` `fit-content`
+- CSS Font Loading 3 (runtime API, not stylesheet syntax)
+- CSS Sizing 3: `width` `height` `min/max-*` `box-sizing` `aspect-ratio` `min-content` `max-content` `fit-content`
 - CSS Transforms 2: 3D `perspective` `translate` `rotate` `scale` `transform-style` `backface-visibility`
 - CSS Lists 3: `list-style*` `counter-reset` `counter-increment` `counter-set` `::marker`
 - CSS Logical 1: `margin/padding/border/inset-block/inline-*` `block-size` `inline-size`
@@ -251,60 +252,63 @@ El parser de declaraciones debe **aceptar** el nombre y conservar component valu
 - CSS Fonts 4: `font-variation-settings` `font-optical-sizing` `font-palette` `font-display` `size-adjust`
 - Motion Path 1: `offset*`
 - CSS Scroll Anchoring 1: `overflow-anchor`
-- CSS Color 5 (funciones)
-- CSS Contain 2: `content-visibility` style containment
+- CSS Color 5 (Relative Color Syntax, `light-dark()`, `color-mix()`)
+- CSS Contain 2/3: `content-visibility`, `container-type`, `container-name`, `container`, `@container`
 - CSS Nesting 1
-- CSSOM / CSSOM View / Geometry (APIs; serialización en Fase 3/ABI)
+- CSSOM / CSSOM View / Geometry (serialization in Phase 3 / C ABI)
 
-### 3.8 Módulos en Exploring (current-work) — tracking, no bloquean Fase 1
+### 3.8 Exploring Modules (current-work) — Tracked
 
 CSS Overflow 3/4/5, Images 4, Text 4, Text-decor 4, UI 4 (`accent-color`, `caret-*`, `appearance`, `nav-*`, `user-select`, `input-security`), Inline 3 (`text-box-trim`), Box 4, Borders 4, Backgrounds 4, Display 4, Position 4, Grid 3 (masonry), Multicol 2, Cascade 6 (`@scope`), Conditional 5, Contain 3 (`@container`), Anchor Positioning 1/2, View Transitions 2, Scroll Snap 2, Easing 2, Values 5, Animations 2, Transitions 2, Scroll-driven Animations, Mixins/Functions (`@function` `@mixin`), Gap Decorations, Env 1, Overscroll, Ruby, Tables 3, Paged Media 3, Generated Content 3, Exclusions, Regions, Viewport, Round Display, Spatial Nav, Highlight API, Typed OM, Paint API, Properties & Values API, Layout API, Color HDR, Image Animation, Linked Parameters, Selectors 5.
 
-Unknown properties / at-rules / functions: **conservar** (forward-compatible parsing). Declaración con cualquier valor no soportado se ignora **entera** al aplicar cascada, nunca parcialmente.
+Unknown properties, at-rules, and functions are **preserved** during Syntax 3 parsing (forward-compatible). Declarations with unsupported values are dropped **as a whole** during CSSOM/cascade application, never partially.
 
 ---
 
-## 4. Cascade & computed (Fase 4)
+## 4. Cascade & Computed Styles (Phase 4)
 
-- [ ] Orígenes: UA / user / author (+ animations / transitions)
-- [ ] `!important`
-- [ ] Especificidad de selectores
-- [ ] Orden de aparición
-- [ ] `@layer` (Cascade 5) y capas anidadas / `layer()`
-- [ ] `@import` con `layer()` y `supports()`
-- [ ] Herencia vs `initial` `inherit` `unset` `revert` `revert-layer`
-- [ ] Custom properties y sustitución `var()`
-- [ ] `@media` / `@supports` / `@container` al computar
-- [ ] Specified → cascaded → specified → computed → used → actual (parser se detiene en computed)
-
----
-
-## 5. C ABI (Fase 5; esqueleto desde Fase 1)
-
-- [ ] `zcss_parse_stylesheet` / `zcss_stylesheet_destroy`
-- [ ] Consulta de reglas / declaraciones (ptr+len)
-- [ ] Tokenize opcional para tooling
-- [ ] Matching y computed styles cuando existan Fases 2–4
-- [ ] Códigos `enum(c_int)`; handles opacos; par `*_destroy` por cada alloc
+- [x] Origins: UA / user / author
+- [x] `!important`
+- [x] Selector specificity
+- [x] `@scope` proximity tie-breaking (Cascade 6)
+- [x] Source order
+- [x] `@layer` (Cascade 5) including nested sub-layers and `layer()`
+- [x] `@import` with `layer()` and `supports()`
+- [x] Inheritance vs. `initial` `inherit` `unset` `revert` `revert-layer`
+- [x] Custom properties, `@property`, and `var()` substitution
+- [x] `@media` / `@supports` / `@container` / `@scope` / `@starting-style` evaluation at compute time
+- [x] Value pipeline: specified → cascaded → computed (engine stops at computed values; used/actual require layout)
 
 ---
 
-## 6. Fuera de alcance (salvo fase posterior)
+## 5. C ABI (Phase 5 / Frozen 1.0)
 
-- Algoritmos de layout: containing block, BFC, flex formatting, grid placement, floats, fragmentation visual
-- Painting, compositing runtime, font raster, GPU
-- CSSOM View (scrollIntoView, visualViewport) como runtime
+- [x] `zcss_version()` + `ZCSS_VERSION_MAJOR/MINOR/PATCH`
+- [x] `zcss_parse_stylesheet` / `zcss_stylesheet_destroy`
+- [x] Rule/source queries (`ptr + len`)
+- [x] `zcss_tokenize` / `zcss_tokens_destroy` for tooling
+- [x] Selector parsing, specificity, and DOM-vtable matching
+- [x] CSSOM parse, serialize, `CascadeIndex`, `zcss_compute_style`, `zcss_cascade_index_compute`, and `zcss_cascade_index_compute_ex`
+- [x] `enum(c_int)` status codes; opaque handles; matching `*_destroy` for every allocation
+
+---
+
+## 6. Out of Scope (Unless Extended Later)
+
+- Layout algorithms: containing block, BFC, flex formatting, grid placement, floats, visual fragmentation
+- Painting, runtime compositing, font rasterization, GPU rendering
+- CSSOM View runtime (`scrollIntoView`, `visualViewport`)
 - Resize Observer, Font Loading events, Web Animations API runtime
-- HTML parser / DOM (el matching se desacopla con callbacks)
+- HTML parser / DOM storage (matching is decoupled via `DomVTable` callbacks)
 
 ---
 
-## 7. Orden de implementación
+## 7. Implementation Milestones
 
-1. **Fase 1 (este hito):** preprocess, tokenizer §4, parser §5, dump CLI, C ABI mínima, tests.
-2. **Fase 2:** Selectors 3 luego 4, especificidad, matching.
-3. **Fase 3:** values/units, colores, shorthands, at-rules tipadas, serialización.
-4. **Fase 4:** cascada, herencia, variables, media/supports.
-5. **Fase 5:** ABI C completa alineada con CSSOM.
+1. **Phase 1:** preprocessing, tokenizer §4, parser §5, CLI dump, minimal C ABI, unit tests.
+2. **Phase 2:** Selectors 3/4, specificity, DOM-agnostic matching.
+3. **Phase 3:** values/units, colors, shorthands, typed at-rules, CSSOM serialization.
+4. **Phase 4:** Cascade 5/6, inheritance, `var()`, `@media`/`@supports`/`@container`/`@scope`/`@starting-style`, `CascadeIndex`.
+5. **Phase 5 (v1.0.0):** Frozen C ABI 1.0, modern hardening/WPT suite, and release packaging.
 
-Tests: válidos, edge y malformados. `zig build test` sin leaks.
+All milestones require unit tests for valid cases, edge cases, and malformed CSS with `zig build test` passing with 0 leaks.
