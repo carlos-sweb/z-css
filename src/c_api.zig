@@ -3,7 +3,7 @@ const std = @import("std");
 const z_css = @import("z_css");
 
 const c_alloc = std.heap.c_allocator;
-const version_cstr: [*:0]const u8 = "1.0.0";
+const version_cstr: [*:0]const u8 = "1.0.1";
 
 export fn zcss_version() callconv(.c) [*:0]const u8 {
     return version_cstr;
@@ -606,7 +606,7 @@ test "c api null and empty inputs" {
     try std.testing.expect(zcss_cascade_index_create(null, null) == null);
     try std.testing.expect(zcss_cascade_index_compute(null, null, null, null, null, null, 0) == null);
     try std.testing.expect(zcss_cascade_index_compute_ex(null, null, null, null, null) == null);
-    try std.testing.expectEqualStrings("1.0.0", std.mem.span(zcss_version()));
+    try std.testing.expectEqualStrings("1.0.1", std.mem.span(zcss_version()));
     try std.testing.expectEqual(@as(c_int, 1), zcss_computed_get_color(null, null, 0, null, null, null, null));
     try std.testing.expectEqual(@as(c_int, 1), zcss_computed_get_length_px(null, null, 0, null));
     try std.testing.expectEqual(@as(c_int, 1), zcss_computed_get_raw(null, null, 0, null, null));

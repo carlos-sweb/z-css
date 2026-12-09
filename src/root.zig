@@ -99,7 +99,7 @@ pub const ContainerAncestor = cascade.ContainerAncestor;
 pub const CascadeIndex = cascade.CascadeIndex;
 pub const computeStyle = cascade.compute;
 
-pub const version = "1.0.0";
+pub const version = "1.0.1";
 
 test {
     std.testing.refAllDecls(@This());

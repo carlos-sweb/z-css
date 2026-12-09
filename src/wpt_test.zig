@@ -14,9 +14,6 @@ const properties = @import("properties.zig");
 const Allocator = std.mem.Allocator;
 const Kind = tokenizer.Kind;
 
-const realworld_css = @embedFile("wpt_realworld.css");
-const modern_2026_css = @embedFile("wpt_modern_2026.css");
-
 fn unescapeIdent(gpa: Allocator, src: []const u8) ![]const u8 {
     const tokens = try tokenizer.tokenizeAll(gpa, src);
     defer gpa.free(tokens);
@@ -345,6 +342,7 @@ test "wpt color/values: none components, hue angles, calc signs and clamp" {
 }
 
 test "wpt realworld: minified tailwind/bootstrap fixture roundtrip and cascade" {
+    const realworld_css = @embedFile("wpt_realworld_css");
     const gpa = std.testing.allocator;
     var sheet = try cssom.parse(gpa, realworld_css);
     defer sheet.deinit();
@@ -393,6 +391,7 @@ test "wpt selectors: escaped classes match DOM names" {
 }
 
 test "wpt modern 2026: integrated @layer @property @container @scope @starting-style light-dark oklch-from round" {
+    const modern_2026_css = @embedFile("wpt_modern_2026_css");
     const gpa = std.testing.allocator;
     var sheet = try cssom.parse(gpa, modern_2026_css);
     defer sheet.deinit();

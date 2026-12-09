@@ -1,8 +1,13 @@
 # z-css
 
+[![CI](https://github.com/carlos-sweb/z-css/actions/workflows/ci.yml/badge.svg)](https://github.com/carlos-sweb/z-css/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/carlos-sweb/z-css)](https://github.com/carlos-sweb/z-css/releases)
+[![Zig](https://img.shields.io/badge/zig-0.17.0-f7a41d?logo=zig&logoColor=white)](https://ziglang.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A pure **Zig 0.17.0** CSS engine aligned with [CSS Snapshot 2026](https://www.w3.org/TR/css-2026/): Syntax 3, Selectors 3/4 (`:scope`, `&` nesting), Values & Units 4/5 (`round()`, `mod()`, `rem()`, `abs()`, `sign()`, trigonometric, exponential, and constants), Color 4/5 (**Relative Color Syntax**, `light-dark()` + `color-scheme`, full `color-mix()` across all 8 spaces with polar hue interpolation), At-Rules (`@media`, `@supports`, `@layer`, `@property`, `@container` size/style + `cq*`, `@scope` donut scope, `@starting-style`, `@keyframes`, `@font-face`, `@import`, `@namespace`), **157 typed `PropertyId`s** + shorthands, single-pass streaming CSSOM with roundtrip serialization, Cascade 5/6 (`@layer`, `@scope` proximity, `var()`, inheritance), and a **frozen C ABI 1.0**. Layout engines (box/flex/grid) are out of scope.
 
-Specification inventory: [`SPEC.md`](SPEC.md). Repository rules: [`AGENTS.md`](AGENTS.md). Release history: [`CHANGELOG.md`](CHANGELOG.md).
+Specification inventory: [`SPEC.md`](SPEC.md). Repository rules: [`AGENTS.md`](AGENTS.md). Roadmap: [`ROADMAP.md`](ROADMAP.md). Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md). Security: [`SECURITY.md`](SECURITY.md). Release history: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Building & Testing
 
@@ -19,10 +24,10 @@ zig build run -- fixtures/sample.css
 
 ## Using from Zig
 
-Add `z-css` (`version = "1.0.0"`) with `zig fetch`:
+Add `z-css` (`version = "1.0.1"`) with `zig fetch`:
 
 ```sh
-zig fetch --save git+https://github.com/carlos-sweb/z-css#v1.0.0
+zig fetch --save git+https://github.com/carlos-sweb/z-css#v1.0.1
 ```
 
 Or use a local path dependency in `build.zig.zon`:
@@ -57,11 +62,11 @@ _ = style.get(.width);
 
 ## Using from C (`pkg-config`, C ABI 1.0)
 
-After running `zig build` (or `zig build -Doptimize=ReleaseFast`), `zcss.pc` (`Version: 1.0.0`) is installed under `zig-out/lib/pkgconfig`:
+After running `zig build` (or `zig build -Doptimize=ReleaseFast`), `zcss.pc` (`Version: 1.0.1`) is installed under `zig-out/lib/pkgconfig`:
 
 ```sh
 # Check installed version
-PKG_CONFIG_PATH=zig-out/lib/pkgconfig pkg-config --modversion zcss  # 1.0.0
+PKG_CONFIG_PATH=zig-out/lib/pkgconfig pkg-config --modversion zcss  # 1.0.1
 
 # Dynamic linking (libzcss.so)
 gcc examples/basic.c \
@@ -139,7 +144,7 @@ Isolated C harness (`CLOCK_MONOTONIC`, 3 warmup + 20 iterations, median; `lexbor
 | `zig-out/lib/libzcss.a` | static library (requires `-lm`) |
 | `zig-out/lib/libzcss.so` | shared library |
 | `zig-out/include/z_css.h` | public C ABI 1.0 header (`ZCSS_VERSION_*`, `zcss_version()`, `zcss_cascade_index_compute_ex`) |
-| `zig-out/lib/pkgconfig/zcss.pc` | `pkg-config` metadata (`Version: 1.0.0`, `-lzcss`, `Libs.private: -lm`) |
+| `zig-out/lib/pkgconfig/zcss.pc` | `pkg-config` metadata (`Version: 1.0.1`, `-lzcss`, `Libs.private: -lm`) |
 | `zig-out/bin/z-css` | inspection CLI (`--tokens`, `--selectors`) |
 
 Opaque handles (`zcss_stylesheet`, `zcss_selector`, `zcss_cssom`, `zcss_cascade_index`, `zcss_computed`). Every allocating function has a matching `zcss_*_destroy` (safe no-op on `NULL`). See [`include/z_css.h`](include/z_css.h).

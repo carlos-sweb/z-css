@@ -3,6 +3,19 @@
 All notable changes to `z-css` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-09
+
+Patch release focused on OSS hygiene, English-only documentation, CI cleanup, and clean `zig fetch` packaging. 100% backwards-compatible with C ABI 1.0.
+
+### Added
+- **MIT License & OSS Governance:** added `LICENSE`, `SECURITY.md` (vulnerability reporting + `src/limits.zig` safety bounds), `CONTRIBUTING.md` (engineering invariants and pre-PR checklist), and `ROADMAP.md`, all included in `build.zig.zon`.
+- **README Badges & Metadata:** added CI, release, Zig 0.17.0, and MIT badges to `README.md` plus GitHub repository topics.
+
+### Changed
+- **100% English Repository:** translated `AGENTS.md` (with mandatory English-only rule), `README.md`, `CHANGELOG.md`, `SPEC.md`, and remaining source docstrings to technical English.
+- **CI Node 24 Compatibility:** upgraded `.github/workflows/ci.yml` to `actions/checkout@v7` and direct Zig `0.17.0` tarball download (0 Node.js 20 deprecation warnings).
+- **Fixture Deduplication:** wired `fixtures/realworld.css` and `fixtures/modern_2026.css` directly into `src/wpt_test.zig` via `build.zig` anonymous imports and removed duplicate copies from `src/`.
+
 ## [1.0.0] - 2026-12-08
 
 Release `1.0.0` with a **frozen C ABI 1.0** and full support for the modern CSS Snapshot 2026 feature set (`@property`, `@container`, `@scope`, `@starting-style`, CSS Color 5, and CSS Values 4/5).

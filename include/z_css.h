@@ -10,9 +10,9 @@ extern "C" {
 
 #define ZCSS_VERSION_MAJOR 1
 #define ZCSS_VERSION_MINOR 0
-#define ZCSS_VERSION_PATCH 0
+#define ZCSS_VERSION_PATCH 1
 
-/* Returns a static NUL-terminated version string ("1.0.0"). Never NULL; do not free. */
+/* Returns a static NUL-terminated version string ("1.0.1"). Never NULL; do not free. */
 const char *zcss_version(void);
 
 typedef struct zcss_stylesheet zcss_stylesheet;

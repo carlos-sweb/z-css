@@ -9,6 +9,12 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
+    mod.addAnonymousImport("wpt_realworld_css", .{
+        .root_source_file = b.path("fixtures/realworld.css"),
+    });
+    mod.addAnonymousImport("wpt_modern_2026_css", .{
+        .root_source_file = b.path("fixtures/modern_2026.css"),
+    });
 
     const c_mod = b.createModule(.{
         .root_source_file = b.path("src/c_api.zig"),
@@ -52,7 +58,7 @@ pub fn build(b: *std.Build) void {
         \\
         \\Name: zcss
         \\Description: CSS Snapshot 2026 engine written in Zig
-        \\Version: 1.0.0
+        \\Version: 1.0.1
         \\Cflags: -I${includedir}
         \\Libs: -L${libdir} -lzcss
         \\Libs.private: -lm

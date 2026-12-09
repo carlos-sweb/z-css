@@ -320,11 +320,11 @@ int main(void) {
     zcss_cssom_destroy(comp_om);
 
     /* ABI 1.0: version macros and runtime string */
-    if (ZCSS_VERSION_MAJOR != 1 || ZCSS_VERSION_MINOR != 0 || ZCSS_VERSION_PATCH != 0) {
+    if (ZCSS_VERSION_MAJOR != 1 || ZCSS_VERSION_MINOR != 0 || ZCSS_VERSION_PATCH != 1) {
         fprintf(stderr, "unexpected version macros\n");
         return 30;
     }
-    if (strcmp(zcss_version(), "1.0.0") != 0) {
+    if (strcmp(zcss_version(), "1.0.1") != 0) {
         fprintf(stderr, "unexpected zcss_version: %s\n", zcss_version());
         return 31;
     }
