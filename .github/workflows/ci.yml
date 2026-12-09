@@ -4,26 +4,47 @@ on:
   push:
   pull_request:
 
+env:
+  ZIG_VERSION: 0.17.0
+
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            zig_archive: zig-x86_64-linux-0.17.0
+          - os: macos-latest
+            zig_archive: zig-aarch64-macos-0.17.0
+          - os: windows-latest
+            zig_archive: zig-x86_64-windows-0.17.0
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Zig 0.17.0
+      - name: Install Zig 0.17.0 (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz \
+          curl -fsSL "https://ziglang.org/download/${ZIG_VERSION}/${{ matrix.zig_archive }}.tar.xz" \
             | tar -xJ -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/zig-x86_64-linux-0.17.0" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/zig-x86_64-linux-0.17.0/zig" version
+          echo "$RUNNER_TEMP/${{ matrix.zig_archive }}" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/${{ matrix.zig_archive }}/zig" version
 
-      - name: Ensure pkg-config is available
+      - name: Install Zig 0.17.0 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
         run: |
-          if ! command -v pkg-config >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y pkg-config
-          fi
+          $ErrorActionPreference = 'Stop'
+          $url = "https://ziglang.org/download/$env:ZIG_VERSION/${{ matrix.zig_archive }}.zip"
+          $zip = Join-Path $env:RUNNER_TEMP "zig.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $env:RUNNER_TEMP -Force
+          $zigDir = Join-Path $env:RUNNER_TEMP "${{ matrix.zig_archive }}"
+          Add-Content -Path $env:GITHUB_PATH -Value $zigDir
+          & (Join-Path $zigDir "zig.exe") version
 
       - name: Build (Debug)
         run: zig build
@@ -37,11 +58,23 @@ jobs:
       - name: Build (ReleaseFast)
         run: zig build -Doptimize=ReleaseFast
 
-      - name: Verify external C linking via gcc + pkg-config
+      - name: Ensure pkg-config is available (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          if ! command -v pkg-config >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y pkg-config
+          fi
+
+      - name: Verify external C linking via gcc + pkg-config (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
         run: |
           set -euo pipefail
           export PKG_CONFIG_PATH="$PWD/zig-out/lib/pkgconfig"
 
+          pkg-config --modversion zcss
           pkg-config --cflags --libs zcss
           pkg-config --cflags --libs --static zcss
 
@@ -62,3 +95,59 @@ jobs:
           printf '%s\n' "$out_static"
           grep -q "color: rgb(255 99 71 / 1.00)" <<< "$out_static"
           grep -q "width: 24px" <<< "$out_static"
+
+  cross-compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Zig 0.17.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://ziglang.org/download/${ZIG_VERSION}/zig-x86_64-linux-${ZIG_VERSION}.tar.xz" \
+            | tar -xJ -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/zig-x86_64-linux-${ZIG_VERSION}" >> "$GITHUB_PATH"
+
+      - name: Cross-compile aarch64-linux-gnu (ReleaseFast)
+        run: zig build -Dtarget=aarch64-linux-gnu -Doptimize=ReleaseFast --prefix "$RUNNER_TEMP/aarch64-gnu"
+
+      - name: Cross-compile aarch64-linux-musl (ReleaseFast)
+        run: zig build -Dtarget=aarch64-linux-musl -Doptimize=ReleaseFast --prefix "$RUNNER_TEMP/aarch64-musl"
+
+  sanitizers-and-fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Zig 0.17.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://ziglang.org/download/${ZIG_VERSION}/zig-x86_64-linux-${ZIG_VERSION}.tar.xz" \
+            | tar -xJ -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/zig-x86_64-linux-${ZIG_VERSION}" >> "$GITHUB_PATH"
+
+      - name: Build static library for sanitizer checks
+        run: zig build -Doptimize=ReleaseSafe
+
+      - name: Run C ABI checks under ASan + UBSan
+        shell: bash
+        env:
+          ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: |
+          set -euo pipefail
+          gcc -fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra -Werror \
+            -Iinclude src/c_check.c zig-out/lib/libzcss.a -lm -o /tmp/zcss_c_check_san
+          /tmp/zcss_c_check_san
+
+          gcc -fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra -Werror \
+            -Iinclude examples/basic.c zig-out/lib/libzcss.a -lm -o /tmp/zcss_basic_san
+          out_san="$(/tmp/zcss_basic_san)"
+          printf '%s\n' "$out_san"
+          grep -q "color: rgb(255 99 71 / 1.00)" <<< "$out_san"
+          grep -q "width: 24px" <<< "$out_san"
+
+      - name: Run leak-checked fuzz stress runner
+        run: zig build fuzz -Dfuzz-iters=5000

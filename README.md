@@ -18,6 +18,7 @@ zig build                        # z_css module, libzcss.a, libzcss.so, z_css.h,
 zig build -Doptimize=ReleaseFast # optimized release artifacts
 zig build test                   # unit/WPT/fuzz tests + zcss-c-check (-Wall -Wextra -Werror, 0 leaks)
 zig build examples               # build and run examples/basic.zig and examples/basic.c
+zig build fuzz -Dfuzz-iters=5000 # configurable leak-checked fuzz stress runner
 zig build bench -- --iters 20    # internal ReleaseFast benchmark suite
 zig build run -- fixtures/sample.css
 ```
@@ -62,7 +63,7 @@ _ = style.get(.width);
 
 ## Using from C (`pkg-config`, C ABI 1.0)
 
-After running `zig build` (or `zig build -Doptimize=ReleaseFast`), `zcss.pc` (`Version: 1.0.1`) is installed under `zig-out/lib/pkgconfig`:
+After running `zig build` (or `zig build -Doptimize=ReleaseFast`), `zcss.pc` (`Version: 1.0.1`) is installed under `zig-out/lib/pkgconfig`. Prebuilt C archives (`libzcss`, `include/z_css.h`, `zcss.pc`, `SHA256SUMS`) for `x86_64-linux`, `aarch64-linux`, `aarch64-macos`, and `x86_64-windows` are also attached to GitHub Releases so C consumers do not need Zig installed:
 
 ```sh
 # Check installed version

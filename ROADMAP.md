@@ -176,9 +176,9 @@ Every phase below MUST preserve:
 | `v1.0.1` | 1.1 | Deduplicate `fixtures/` via `build.zig` | — | Low / Low | Done |
 | `v1.0.1` | 1.2 | `SECURITY.md`, `CONTRIBUTING.md`, badges, topics | 1.1 | Low / Low | Done |
 | `v1.0.1` | 1.3 | Tag & publish clean `v1.0.1` package | 1.1, 1.2 | Low / Low | Done |
-| CI/Dist | 2.1 | Multi-OS CI matrix + `aarch64-linux` cross-compile | 1.3 | Medium / Medium | Planned |
-| CI/Dist | 2.2 | ASan/UBSan C check + `zig build fuzz` target | 2.1 | Low / Medium | Planned |
-| CI/Dist | 2.3 | Automated `v*` prebuilt C tarballs + `SHA256SUMS` | 2.1, 2.2 | Medium / Low | Planned |
+| CI/Dist | 2.1 | Multi-OS CI matrix + `aarch64-linux` cross-compile | 1.3 | Medium / Medium | Done |
+| CI/Dist | 2.2 | ASan/UBSan C check + `zig build fuzz` target | 2.1 | Low / Medium | Done |
+| CI/Dist | 2.3 | Automated `v*` prebuilt C tarballs + `SHA256SUMS` | 2.1, 2.2 | Medium / Low | Done |
 | `v1.1.0` | 3.1 | Upstream `web-platform-tests/wpt` runner & report | 2.3 | High / Medium | Planned |
 | `v1.1.0` | 3.2 | Layout-ready properties + `@import` resolver | 3.1 | High / Medium | Planned |
 | `v1.1.0` | 3.3 | Real HTML DOM `DomVTable` example & `v1.1.0` release | 3.2 | Medium / Low | Planned |

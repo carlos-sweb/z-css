@@ -26,8 +26,10 @@ pub fn build(b: *std.Build) void {
         },
     });
 
+    const is_windows = target.result.os.tag == .windows;
+
     const static_lib = b.addLibrary(.{
-        .name = "zcss",
+        .name = if (is_windows) "zcss_static" else "zcss",
         .linkage = .static,
         .root_module = c_mod,
     });
@@ -50,7 +52,19 @@ pub fn build(b: *std.Build) void {
 
     b.getInstallStep().dependOn(&b.addInstallHeaderFile(b.path("include/z_css.h"), "z_css.h").step);
 
-    const pc_text =
+    const pc_text = if (is_windows)
+        \\prefix=${pcfiledir}/../..
+        \\exec_prefix=${prefix}
+        \\libdir=${prefix}/lib
+        \\includedir=${prefix}/include
+        \\
+        \\Name: zcss
+        \\Description: CSS Snapshot 2026 engine written in Zig
+        \\Version: 1.0.1
+        \\Cflags: -I${includedir}
+        \\Libs: -L${libdir} -lzcss
+        \\
+    else
         \\prefix=${pcfiledir}/../..
         \\exec_prefix=${prefix}
         \\libdir=${prefix}/lib
@@ -144,6 +158,29 @@ pub fn build(b: *std.Build) void {
     bench_run.addPassthruArgs();
     const bench_step = b.step("bench", "Run ReleaseFast z-css benchmarks");
     bench_step.dependOn(&bench_run.step);
+
+    const fuzz_iters = b.option(u32, "fuzz-iters", "Iterations for deterministic fuzz runner (default: 5000)") orelse 5000;
+    const fuzz_seed = b.option(u64, "fuzz-seed", "PRNG seed for deterministic fuzz runner (default: 0x5A17F00D)") orelse 0x5A17_F00D;
+    const fuzz_opts = b.addOptions();
+    fuzz_opts.addOption(u32, "iters", fuzz_iters);
+    fuzz_opts.addOption(u64, "seed", fuzz_seed);
+
+    const fuzz_exe = b.addExecutable(.{
+        .name = "zcss-fuzz",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/fuzz_main.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "z_css", .module = mod },
+                .{ .name = "fuzz_options", .module = fuzz_opts.createModule() },
+            },
+        }),
+    });
+    const fuzz_run = b.addRunArtifact(fuzz_exe);
+    fuzz_run.addPassthruArgs();
+    const fuzz_step = b.step("fuzz", "Run configurable leak-checked fuzz stress runner");
+    fuzz_step.dependOn(&fuzz_run.step);
 
     const examples_step = b.step("examples", "Build and run Zig and C examples");
 

@@ -34,9 +34,8 @@ fn feedPipeline(gpa: std.mem.Allocator, css: []const u8) !void {
     defer st.deinit();
 }
 
-test "deterministic random css stress 1000 inputs" {
-    const gpa = std.testing.allocator;
-    var prng = std.Random.DefaultPrng.init(0x5A17_F00D);
+pub fn runStress(gpa: std.mem.Allocator, iters: u32, seed: u64) !void {
+    var prng = std.Random.DefaultPrng.init(seed);
     const rng = prng.random();
 
     const snippets = [_][]const u8{
@@ -59,8 +58,8 @@ test "deterministic random css stress 1000 inputs" {
     };
 
     var buf: [400]u8 = undefined;
-    var i: usize = 0;
-    while (i < 1000) : (i += 1) {
+    var i: u32 = 0;
+    while (i < iters) : (i += 1) {
         const n = rng.intRangeAtMost(usize, 0, buf.len);
         rng.bytes(buf[0..n]);
         if (n > 8 and rng.boolean()) {
@@ -74,64 +73,16 @@ test "deterministic random css stress 1000 inputs" {
     }
 }
 
-test "pathological 1000 unclosed braces" {
-    const gpa = std.testing.allocator;
+pub fn runPathological(gpa: std.mem.Allocator) !void {
     const braces: [1000]u8 = @splat('{');
     try feedPipeline(gpa, &braces);
-}
-
-test "pathological 1000 nested calc parens" {
-    const gpa = std.testing.allocator;
-    var css: std.ArrayList(u8) = .empty;
-    defer css.deinit(gpa);
-    try css.appendSlice(gpa, "a{width:calc(");
-    var i: usize = 0;
-    while (i < 1000) : (i += 1) try css.append(gpa, '(');
-    try css.appendSlice(gpa, "1px");
-    i = 0;
-    while (i < 1000) : (i += 1) try css.append(gpa, ')');
-    try css.appendSlice(gpa, ");}");
-    try feedPipeline(gpa, css.items);
-}
-
-test "pathological 500 nested :is(" {
-    const gpa = std.testing.allocator;
-    var css: std.ArrayList(u8) = .empty;
-    defer css.deinit(gpa);
-    var i: usize = 0;
-    while (i < 500) : (i += 1) try css.appendSlice(gpa, ":is(");
-    try css.append(gpa, '*');
-    i = 0;
-    while (i < 500) : (i += 1) try css.append(gpa, ')');
-    try css.appendSlice(gpa, "{color:red}");
-    try feedPipeline(gpa, css.items);
-}
-
-test "pathological nul 0xff and empty" {
-    const gpa = std.testing.allocator;
     try feedPipeline(gpa, "");
     try feedPipeline(gpa, "\x00\x00\x00");
     try feedPipeline(gpa, "\xff\xfe\x80div{color:red}");
+    try runModernPathological(gpa);
 }
 
-test "pathological 500 chained var()" {
-    const gpa = std.testing.allocator;
-    var css: std.ArrayList(u8) = .empty;
-    defer css.deinit(gpa);
-    try css.appendSlice(gpa, "div{--v0:1px;");
-    var i: usize = 1;
-    while (i < 500) : (i += 1) {
-        var tmp: [48]u8 = undefined;
-        const piece = std.fmt.bufPrint(&tmp, "--v{d}:var(--v{d});", .{ i, i - 1 }) catch continue;
-        try css.appendSlice(gpa, piece);
-    }
-    try css.appendSlice(gpa, "width:var(--v499);}");
-    try feedPipeline(gpa, css.items);
-}
-
-test "pathological modern @property @container @scope color-5 and values-4" {
-    const gpa = std.testing.allocator;
-
+fn runModernPathological(gpa: std.mem.Allocator) !void {
     // 1. Corrupted @property syntax strings & descriptors
     try feedPipeline(gpa,
         \\@property --bad1 { syntax: "<length> | <color>+++###"; inherits: maybe; initial-value: 1em; }
@@ -232,6 +183,69 @@ test "pathological modern @property @container @scope color-5 and values-4" {
         try css.appendSlice(gpa, "; }");
         try feedPipeline(gpa, css.items);
     }
+}
+
+test "deterministic random css stress 1000 inputs" {
+    try runStress(std.testing.allocator, 1000, 0x5A17_F00D);
+}
+
+test "pathological 1000 unclosed braces" {
+    const gpa = std.testing.allocator;
+    const braces: [1000]u8 = @splat('{');
+    try feedPipeline(gpa, &braces);
+}
+
+test "pathological 1000 nested calc parens" {
+    const gpa = std.testing.allocator;
+    var css: std.ArrayList(u8) = .empty;
+    defer css.deinit(gpa);
+    try css.appendSlice(gpa, "a{width:calc(");
+    var i: usize = 0;
+    while (i < 1000) : (i += 1) try css.append(gpa, '(');
+    try css.appendSlice(gpa, "1px");
+    i = 0;
+    while (i < 1000) : (i += 1) try css.append(gpa, ')');
+    try css.appendSlice(gpa, ");}");
+    try feedPipeline(gpa, css.items);
+}
+
+test "pathological 500 nested :is(" {
+    const gpa = std.testing.allocator;
+    var css: std.ArrayList(u8) = .empty;
+    defer css.deinit(gpa);
+    var i: usize = 0;
+    while (i < 500) : (i += 1) try css.appendSlice(gpa, ":is(");
+    try css.append(gpa, '*');
+    i = 0;
+    while (i < 500) : (i += 1) try css.append(gpa, ')');
+    try css.appendSlice(gpa, "{color:red}");
+    try feedPipeline(gpa, css.items);
+}
+
+test "pathological nul 0xff and empty" {
+    const gpa = std.testing.allocator;
+    try feedPipeline(gpa, "");
+    try feedPipeline(gpa, "\x00\x00\x00");
+    try feedPipeline(gpa, "\xff\xfe\x80div{color:red}");
+}
+
+test "pathological 500 chained var()" {
+    const gpa = std.testing.allocator;
+    var css: std.ArrayList(u8) = .empty;
+    defer css.deinit(gpa);
+    try css.appendSlice(gpa, "div{--v0:1px;");
+    var i: usize = 1;
+    while (i < 500) : (i += 1) {
+        var tmp: [48]u8 = undefined;
+        const piece = std.fmt.bufPrint(&tmp, "--v{d}:var(--v{d});", .{ i, i - 1 }) catch continue;
+        try css.appendSlice(gpa, piece);
+    }
+    try css.appendSlice(gpa, "width:var(--v499);}");
+    try feedPipeline(gpa, css.items);
+}
+
+test "pathological modern @property @container @scope color-5 and values-4" {
+    try runModernPathological(std.testing.allocator);
 }
 
 fn fuzzOne(_: void, smith: *std.testing.Smith) !void {
