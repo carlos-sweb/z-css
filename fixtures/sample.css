@@ -1,0 +1,26 @@
+@charset "utf-8";
+@import url(base.css);
+
+:root {
+  --accent: oklch(0.7 0.12 40);
+}
+
+/* comment */
+h1, h2.foo {
+  color: #c00;
+  font-size: 2rem;
+  margin: 0 !important;
+}
+
+@media screen and (min-width: 600px) {
+  a[href^="https"] {
+    text-decoration: underline;
+  }
+}
+
+div {
+  background: url(img.png), linear-gradient(red, blue);
+  span {
+    opacity: 0.5;
+  }
+}

@@ -1,0 +1,48 @@
+@layer reset, tokens, components;
+
+@property --brand {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3b82f6;
+}
+
+@property --step {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 8px;
+}
+
+@layer reset {
+  .card {
+    color-scheme: light dark;
+    container: panel / inline-size;
+  }
+}
+
+@layer tokens {
+  .card {
+    --surface: light-dark(rgb(245 247 250), rgb(20 24 32));
+    --accent: oklch(from var(--brand) calc(l + 0.08) c h / 0.9);
+  }
+}
+
+@layer components {
+  @scope (.card) to (> .island) {
+    .title {
+      color: light-dark(rgb(15 23 42), rgb(241 245 249));
+      background-color: color-mix(in oklch longer hue, var(--surface), var(--accent) 25%);
+      padding-left: round(up, 13px, var(--step));
+      width: hypot(30px, 40px);
+      opacity: 1;
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+
+  @container panel (width >= 400px) {
+    .title {
+      margin-left: 10cqw;
+    }
+  }
+}
