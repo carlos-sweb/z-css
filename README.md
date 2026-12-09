@@ -143,3 +143,7 @@ Harness C aislado (`CLOCK_MONOTONIC`, 3 warmup + 20 iteraciones, mediana; `lexbo
 | `zig-out/bin/z-css` | CLI de inspección (`--tokens`, `--selectors`) |
 
 Handles opacos (`zcss_stylesheet`, `zcss_selector`, `zcss_cssom`, `zcss_cascade_index`, `zcss_computed`). Toda función que aloca memoria tiene su par `zcss_*_destroy` (safe ante `NULL`). Ver [`include/z_css.h`](include/z_css.h).
+
+## Licencia
+
+Distribuido bajo licencia **MIT**. Ver [`LICENSE`](LICENSE).
