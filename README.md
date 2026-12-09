@@ -1,6 +1,5 @@
 # z-css
 
-[![CI](https://github.com/carlos-sweb/z-css/actions/workflows/ci.yml/badge.svg)](https://github.com/carlos-sweb/z-css/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/carlos-sweb/z-css)](https://github.com/carlos-sweb/z-css/releases)
 [![Zig](https://img.shields.io/badge/zig-0.17.0-f7a41d?logo=zig&logoColor=white)](https://ziglang.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
